@@ -51,7 +51,7 @@
   var yaInstalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, pedido = null;
   function cerrarInst() { document.getElementById('inst').classList.remove('on'); try { localStorage.setItem('inst_no', Date.now()); } catch (e) { } }
   function noMolestar() { try { return Date.now() - Number(localStorage.getItem('inst_no') || 0) < 86400000; } catch (e) { return false; } }
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; if (!yaInstalada && !noMolestar()) document.getElementById('inst').classList.add('on'); });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; if (!yaInstalada && !noMolestar()) { document.getElementById('instTxt').textContent = 'Queda el ícono en su celular y abre a pantalla completa.'; document.getElementById('instSi').style.display = ''; document.getElementById('inst').classList.add('on'); } });
   document.getElementById('instSi').onclick = function () {
     if (pedido) { pedido.prompt(); pedido.userChoice.then(function () { document.getElementById('inst').classList.remove('on'); pedido = null; }); return; }
     alertaManual();
@@ -62,7 +62,7 @@
     document.getElementById('instSi').style.display = 'none';
   }
   // iPhone y algunos Android no avisan solos: igual mostramos cómo hacerlo
-  if (!yaInstalada && !noMolestar()) setTimeout(function () { if (!pedido && /android|iphone|ipad|ipod/i.test(navigator.userAgent)) { document.getElementById('inst').classList.add('on'); alertaManual(); } }, 4000);
+  if (!yaInstalada && !noMolestar()) setTimeout(function () { if (!pedido && /android|iphone|ipad|ipod/i.test(navigator.userAgent)) { document.getElementById('inst').classList.add('on'); alertaManual(); } }, 8000);
   window.addEventListener('appinstalled', function () { document.getElementById('inst').classList.remove('on'); });
   abrir();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
