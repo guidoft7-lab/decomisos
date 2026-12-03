@@ -45,13 +45,32 @@
     f.onload = function () { setTimeout(function () { document.getElementById('carga').classList.add('fuera'); }, 300); };
     document.body.appendChild(f);
   }
+  // Compartir y descargar PDF (acta, carta) pedidos desde el Monitor: aquí afuera sí se puede usar el menú Compartir del celular
+  function b64aArchivo(x) { var bin = atob(x.base64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], x.nombre, { type: 'application/pdf' }); }
+  window.addEventListener('message', function (e) {
+    if (!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin)) return;
+    var d = e.data || {}, resp = function (o) { try { e.source.postMessage(Object.assign({ app: 'decomisos', id: d.id }, o), e.origin); } catch (x) { } };
+    if (d.tipo === 'hola') return resp({ tipo: 'hola', compartir: !!(navigator.canShare && window.File) });
+    if (d.tipo === 'compartir') {
+      try {
+        var files = (d.archivos || []).map(b64aArchivo), datos = { files: files, title: d.titulo || 'Decomiso' };
+        if (d.texto) datos.text = d.texto;
+        if (!navigator.canShare || !navigator.canShare({ files: files })) return resp({ tipo: 'compartir', ok: false, error: 'Este celular no deja compartir archivos.' });
+        navigator.share(datos).then(function () { resp({ tipo: 'compartir', ok: true }); }).catch(function (x) { resp({ tipo: 'compartir', ok: false, cancelado: x && x.name === 'AbortError', error: String(x && x.message || x) }); });
+      } catch (x) { resp({ tipo: 'compartir', ok: false, error: String(x.message || x) }); }
+    }
+    if (d.tipo === 'descargar') {
+      (d.archivos || []).forEach(function (x) { var a = document.createElement('a'); a.href = URL.createObjectURL(b64aArchivo(x)); a.download = x.nombre; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); });
+      resp({ tipo: 'descargar', ok: true });
+    }
+  });
   window.addEventListener('offline', function () { document.getElementById('sinRed').classList.remove('fuera'); });
   window.addEventListener('online', function () { if (!document.getElementById('sinRed').classList.contains('fuera')) abrir(); });
   // Botón para instalar (si ya está instalada, no aparece)
   var yaInstalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, pedido = null;
   function cerrarInst() { document.getElementById('inst').classList.remove('on'); try { localStorage.setItem('inst_no', Date.now()); } catch (e) { } }
   function noMolestar() { try { return Date.now() - Number(localStorage.getItem('inst_no') || 0) < 86400000; } catch (e) { return false; } }
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; if (!yaInstalada && !noMolestar()) document.getElementById('inst').classList.add('on'); });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; if (!yaInstalada && !noMolestar()) { document.getElementById('instTxt').textContent = 'Queda el ícono en su celular y abre a pantalla completa.'; document.getElementById('instSi').style.display = ''; document.getElementById('inst').classList.add('on'); } });
   document.getElementById('instSi').onclick = function () {
     if (pedido) { pedido.prompt(); pedido.userChoice.then(function () { document.getElementById('inst').classList.remove('on'); pedido = null; }); return; }
     alertaManual();
@@ -62,7 +81,7 @@
     document.getElementById('instSi').style.display = 'none';
   }
   // iPhone y algunos Android no avisan solos: igual mostramos cómo hacerlo
-  if (!yaInstalada && !noMolestar()) setTimeout(function () { if (!pedido && /android|iphone|ipad|ipod/i.test(navigator.userAgent)) { document.getElementById('inst').classList.add('on'); alertaManual(); } }, 4000);
+  if (!yaInstalada && !noMolestar()) setTimeout(function () { if (!pedido && /android|iphone|ipad|ipod/i.test(navigator.userAgent)) { document.getElementById('inst').classList.add('on'); alertaManual(); } }, 8000);
   window.addEventListener('appinstalled', function () { document.getElementById('inst').classList.remove('on'); });
   abrir();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
